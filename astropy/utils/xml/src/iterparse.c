@@ -368,8 +368,9 @@ static const XML_Char *remove_namespace(const XML_Char *name)
 /*
  * Handle the expat startElement event.
  */
-static void startElement(IterParser *self, const XML_Char *name, const XML_Char **atts)
+static void startElement(void *userData, const XML_Char *name, const XML_Char **atts)
 {
+    IterParser *self = (IterParser *)userData;
     PyObject *pyname = NULL;
     PyObject *pyatts = NULL;
     const XML_Char **att_ptr = atts;
@@ -481,8 +482,9 @@ fail:
 /*
  * Handle the expat endElement event.
  */
-static void endElement(IterParser *self, const XML_Char *name)
+static void endElement(void *userData, const XML_Char *name)
 {
+    IterParser *self = (IterParser *)userData;
     PyObject *pyname = NULL;
     PyObject *tuple = NULL;
     PyObject *pytext = NULL;
@@ -569,8 +571,9 @@ fail:
 /*
  * Handle the expat characterData event.
  */
-static void characterData(IterParser *self, const XML_Char *text, int len)
+static void characterData(void *userData, const XML_Char *text, int len)
 {
+    IterParser *self = (IterParser *)userData;
     /* If we've already had an error in a previous call, don't make
        things worse. */
     if (PyErr_Occurred() != NULL) {
@@ -592,9 +595,10 @@ static void characterData(IterParser *self, const XML_Char *text, int len)
  * Handle the XML declaration so that we can determine its encoding.
  */
 static void xmlDecl(
-    IterParser *self, const XML_Char *version, const XML_Char *encoding, int standalone
+    void *userData, const XML_Char *version, const XML_Char *encoding, int standalone
 )
 {
+    IterParser *self = (IterParser *)userData;
     PyObject *tuple = NULL;
     PyObject *xml_str = NULL;
     PyObject *attrs = NULL;
@@ -1133,11 +1137,9 @@ static int IterParser_init(PyObject *selfO, PyObject *args, PyObject *kwds)
         goto fail;
     }
     XML_SetUserData(self->parser, self);
-    XML_SetElementHandler(
-        self->parser, (XML_StartElementHandler)startElement, (XML_EndElementHandler)endElement
-    );
-    XML_SetCharacterDataHandler(self->parser, (XML_CharacterDataHandler)characterData);
-    XML_SetXmlDeclHandler(self->parser, (XML_XmlDeclHandler)xmlDecl);
+    XML_SetElementHandler(self->parser, startElement, endElement);
+    XML_SetCharacterDataHandler(self->parser, characterData);
+    XML_SetXmlDeclHandler(self->parser, xmlDecl);
 
     Py_XDECREF(read);
 
